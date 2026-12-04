@@ -532,12 +532,12 @@ function recentRowHtml(visit, statsNow) {
                 <div class="recent-charts">
                     <div class="recent-chart-block">
                         <span class="recent-chart-label">
-                            <span style="margin-right: 10px"><span style="color: #38bdf8">●</span> ALT · LEFT</span>
-                            <span style="margin-right: 10px"><span style="color: #f59e0b">●</span> DIST · LEFT</span>
-                            <span><span style="color: #10b981">●</span> SPD · RIGHT</span>
+                            <span style="margin-right: 10px"><span style="color: #38bdf8">●</span> ALT m</span>
+                            <span style="margin-right: 10px"><span style="color: #10b981">●</span> SPD km/h</span>
+                            <span><span style="color: #f59e0b">●</span> DIST km</span>
                         </span>
                         <div class="recent-chart-box">
-                            <canvas class="recent-chart-altspd"></canvas>
+                            <canvas class="recent-chart-profile"></canvas>
                         </div>
                     </div>
                 </div>
@@ -613,7 +613,7 @@ async function loadVisitProfile(row, detail) {
     const hex = row.getAttribute('data-visit-hex');
     const firstSeen = Number(row.getAttribute('data-visit-start'));
     const key = `${hex}:${firstSeen}`;
-    const altSpdCanvas = detail.querySelector('.recent-chart-altspd');
+    const profileCanvas = detail.querySelector('.recent-chart-profile');
     const hdg = detail.querySelector('.recent-hdg');
     let payload = profileCache.get(key);
     if (!payload) {
@@ -638,7 +638,7 @@ async function loadVisitProfile(row, detail) {
     if (hdg) {
         hdg.innerHTML = headingBlockHtml(points, key);
     }
-    renderAltSpdChart(altSpdCanvas, points);
+    renderProfileChart(profileCanvas, points);
 }
 
 function headingDelta(fromDeg, toDeg) {
@@ -798,7 +798,10 @@ function compactTick(value) {
         const k = value / 1000;
         return (Number.isInteger(k) ? k : k.toFixed(1)) + 'k';
     }
-    return String(value);
+    if (Number.isInteger(value)) {
+        return String(value);
+    }
+    return value.toFixed(1);
 }
 
 const axisGuidesPlugin = {
@@ -824,24 +827,42 @@ const axisGuidesPlugin = {
             if (!isNumber(value)) {
                 return;
             }
+            const scale = chartInstance.scales[dataset.yAxisID];
+            if (!scale) {
+                return;
+            }
+            const isLeft = scale.position === 'left';
             guides.push({
                 x: element.x,
                 y: element.y,
                 color: dataset.borderColor,
                 value: value,
-                toLeft: dataset.yAxisID !== 'y1'
+                axisId: dataset.yAxisID,
+                isLeft: isLeft,
+                edgeX: isLeft ? scale.right : scale.left
             });
         });
         if (!guides.length) {
             return;
         }
         ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(guides[0].x, area.top);
+        ctx.lineTo(guides[0].x, area.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
         ctx.font = '700 9px ui-monospace, Menlo, Consolas, monospace';
-        [true, false].forEach(side => {
-            const group = guides.filter(guide => guide.toLeft === side);
-            if (!group.length) {
-                return;
+        const axisIds = [];
+        guides.forEach(guide => {
+            if (axisIds.indexOf(guide.axisId) === -1) {
+                axisIds.push(guide.axisId);
             }
+        });
+        axisIds.forEach(axisId => {
+            const group = guides.filter(guide => guide.axisId === axisId);
             group.forEach(guide => {
                 guide.label = Math.round(guide.value).toLocaleString();
                 guide.pillWidth = ctx.measureText(guide.label).width + 8;
@@ -864,18 +885,17 @@ const axisGuidesPlugin = {
             });
         });
         guides.forEach(guide => {
-            const edgeX = guide.toLeft ? area.left : area.right;
             ctx.strokeStyle = guide.color;
             ctx.lineWidth = 1;
             ctx.setLineDash([3, 3]);
             ctx.globalAlpha = 0.8;
             ctx.beginPath();
             ctx.moveTo(guide.x, guide.y);
-            ctx.lineTo(edgeX, guide.y);
+            ctx.lineTo(guide.edgeX, guide.y);
             ctx.stroke();
             ctx.setLineDash([]);
-            let pillX = guide.toLeft ? area.left - guide.pillWidth - 3 : area.right + 3;
-            pillX = Math.max(2, Math.min(pillX, chartInstance.width - guide.pillWidth - 2));
+            let pillX = guide.isLeft ? guide.edgeX - guide.pillWidth - 4 : guide.edgeX + 4;
+            pillX = Math.max(1, Math.min(pillX, chartInstance.width - guide.pillWidth - 1));
             const pillY = guide.pillY;
             const pillWidth = guide.pillWidth;
             const pillHeight = 14;
@@ -910,7 +930,7 @@ const axisGuidesPlugin = {
     }
 };
 
-function renderAltSpdChart(canvas, points) {
+function renderProfileChart(canvas, points) {
     if (!window.Chart || !canvas) {
         return;
     }
@@ -942,8 +962,8 @@ function renderAltSpdChart(canvas, points) {
                 spanGaps: true,
                 yAxisID: 'y1'
             }, {
-                label: 'DIST m',
-                data: points.map(point => isNumber(point[4]) ? Math.round(point[4] * 1000) : null),
+                label: 'DIST km',
+                data: points.map(point => isNumber(point[4]) ? point[4] : null),
                 borderColor: '#f59e0b',
                 backgroundColor: 'rgba(245, 158, 11, 0.1)',
                 fill: false,
@@ -952,7 +972,7 @@ function renderAltSpdChart(canvas, points) {
                 pointRadius: 0,
                 borderWidth: 2,
                 spanGaps: true,
-                yAxisID: 'y'
+                yAxisID: 'y2'
             }]
         },
         options: {
@@ -962,6 +982,13 @@ function renderAltSpdChart(canvas, points) {
             interaction: {
                 intersect: false,
                 mode: 'index'
+            },
+            layout: {
+                padding: {
+                    top: 4,
+                    right: 2,
+                    left: 2
+                }
             },
             plugins: {
                 legend: {
@@ -978,52 +1005,103 @@ function renderAltSpdChart(canvas, points) {
                 x: {
                     ticks: {
                         maxTicksLimit: 4,
-                        maxRotation: 0
+                        maxRotation: 0,
+                        font: {
+                            size: 9
+                        }
                     },
                     grid: {
                         color: 'rgba(148, 163, 184, 0.08)'
                     }
                 },
                 y: {
+                    type: 'linear',
+                    position: 'left',
                     beginAtZero: true,
                     ticks: {
                         count: 5,
                         color: '#38bdf8',
+                        padding: 2,
+                        font: {
+                            size: 9
+                        },
                         callback: function(value) {
                             return compactTick(value);
                         }
                     },
                     title: {
                         display: true,
-                        text: 'ALT · DIST m',
-                        color: '#94a3b8',
+                        text: 'm',
+                        color: '#38bdf8',
                         font: {
-                            size: 10,
+                            size: 9,
                             weight: '700'
                         }
+                    },
+                    border: {
+                        color: 'rgba(56, 189, 248, 0.35)'
                     },
                     grid: {
                         color: 'rgba(148, 163, 184, 0.08)'
                     }
                 },
                 y1: {
+                    type: 'linear',
                     position: 'right',
                     beginAtZero: true,
                     ticks: {
                         count: 5,
                         color: '#10b981',
+                        padding: 2,
+                        font: {
+                            size: 9
+                        },
                         callback: function(value) {
                             return compactTick(value);
                         }
                     },
                     title: {
                         display: true,
-                        text: 'SPD km/h',
+                        text: 'km/h',
                         color: '#10b981',
                         font: {
-                            size: 10,
+                            size: 9,
                             weight: '700'
                         }
+                    },
+                    border: {
+                        color: 'rgba(16, 185, 129, 0.35)'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                },
+                y2: {
+                    type: 'linear',
+                    position: 'right',
+                    beginAtZero: true,
+                    ticks: {
+                        count: 5,
+                        color: '#f59e0b',
+                        padding: 2,
+                        font: {
+                            size: 9
+                        },
+                        callback: function(value) {
+                            return compactTick(value);
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'km',
+                        color: '#f59e0b',
+                        font: {
+                            size: 9,
+                            weight: '700'
+                        }
+                    },
+                    border: {
+                        color: 'rgba(245, 158, 11, 0.35)'
                     },
                     grid: {
                         drawOnChartArea: false
