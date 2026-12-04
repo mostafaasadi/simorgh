@@ -533,6 +533,7 @@ function recentRowHtml(visit, statsNow) {
                     <div class="recent-chart-block">
                         <span class="recent-chart-label">
                             <span style="margin-right: 10px"><span style="color: #38bdf8">●</span> ALT · LEFT</span>
+                            <span style="margin-right: 10px"><span style="color: #f59e0b">●</span> DIST · LEFT</span>
                             <span><span style="color: #10b981">●</span> SPD · RIGHT</span>
                         </span>
                         <div class="recent-chart-box">
@@ -811,6 +812,7 @@ const axisGuidesPlugin = {
         }
         const area = chartInstance.chartArea;
         const ctx = chartInstance.ctx;
+        const guides = [];
         active.forEach(item => {
             const meta = chartInstance.getDatasetMeta(item.datasetIndex);
             const element = meta.data[item.index];
@@ -822,32 +824,64 @@ const axisGuidesPlugin = {
             if (!isNumber(value)) {
                 return;
             }
-            const color = dataset.borderColor;
-            const x = element.x;
-            const y = element.y;
-            const toLeft = item.datasetIndex === 0;
-            const edgeX = toLeft ? area.left : area.right;
-            ctx.save();
-            ctx.strokeStyle = color;
+            guides.push({
+                x: element.x,
+                y: element.y,
+                color: dataset.borderColor,
+                value: value,
+                toLeft: dataset.yAxisID !== 'y1'
+            });
+        });
+        if (!guides.length) {
+            return;
+        }
+        ctx.save();
+        ctx.font = '700 9px ui-monospace, Menlo, Consolas, monospace';
+        [true, false].forEach(side => {
+            const group = guides.filter(guide => guide.toLeft === side);
+            if (!group.length) {
+                return;
+            }
+            group.forEach(guide => {
+                guide.label = Math.round(guide.value).toLocaleString();
+                guide.pillWidth = ctx.measureText(guide.label).width + 8;
+                guide.pillY = guide.y - 7;
+            });
+            group.sort((a, b) => a.pillY - b.pillY);
+            for (let i = 1; i < group.length; i += 1) {
+                if (group[i].pillY - group[i - 1].pillY < 16) {
+                    group[i].pillY = group[i - 1].pillY + 16;
+                }
+            }
+            const overflow = group[group.length - 1].pillY + 14 - area.bottom;
+            if (overflow > 0) {
+                group.forEach(guide => {
+                    guide.pillY -= overflow;
+                });
+            }
+            group.forEach(guide => {
+                guide.pillY = Math.max(area.top, guide.pillY);
+            });
+        });
+        guides.forEach(guide => {
+            const edgeX = guide.toLeft ? area.left : area.right;
+            ctx.strokeStyle = guide.color;
             ctx.lineWidth = 1;
             ctx.setLineDash([3, 3]);
             ctx.globalAlpha = 0.8;
             ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(edgeX, y);
+            ctx.moveTo(guide.x, guide.y);
+            ctx.lineTo(edgeX, guide.y);
             ctx.stroke();
             ctx.setLineDash([]);
-            const label = Math.round(value).toLocaleString();
-            ctx.font = '700 9px ui-monospace, Menlo, Consolas, monospace';
-            const pillWidth = ctx.measureText(label).width + 8;
+            let pillX = guide.toLeft ? area.left - guide.pillWidth - 3 : area.right + 3;
+            pillX = Math.max(2, Math.min(pillX, chartInstance.width - guide.pillWidth - 2));
+            const pillY = guide.pillY;
+            const pillWidth = guide.pillWidth;
             const pillHeight = 14;
-            let pillX = toLeft ? area.left - pillWidth - 3 : area.right + 3;
-            pillX = Math.max(2, Math.min(pillX, chartInstance.width - pillWidth - 2));
-            let pillY = y - pillHeight / 2;
-            pillY = Math.max(area.top, Math.min(pillY, area.bottom - pillHeight));
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = color;
             const r = 4;
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = guide.color;
             ctx.beginPath();
             ctx.moveTo(pillX + r, pillY);
             ctx.lineTo(pillX + pillWidth - r, pillY);
@@ -863,16 +897,16 @@ const axisGuidesPlugin = {
             ctx.fillStyle = '#0f172a';
             ctx.textBaseline = 'middle';
             ctx.textAlign = 'center';
-            ctx.fillText(label, pillX + pillWidth / 2, pillY + pillHeight / 2 + 0.5);
+            ctx.fillText(guide.label, pillX + pillWidth / 2, pillY + pillHeight / 2 + 0.5);
             ctx.beginPath();
-            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+            ctx.arc(guide.x, guide.y, 3.5, 0, Math.PI * 2);
             ctx.fillStyle = '#0f172a';
             ctx.fill();
             ctx.lineWidth = 2;
-            ctx.strokeStyle = color;
+            ctx.strokeStyle = guide.color;
             ctx.stroke();
-            ctx.restore();
         });
+        ctx.restore();
     }
 };
 
@@ -907,6 +941,18 @@ function renderAltSpdChart(canvas, points) {
                 borderWidth: 2,
                 spanGaps: true,
                 yAxisID: 'y1'
+            }, {
+                label: 'DIST m',
+                data: points.map(point => isNumber(point[4]) ? Math.round(point[4] * 1000) : null),
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                fill: false,
+                borderDash: [5, 3],
+                tension: 0.25,
+                pointRadius: 0,
+                borderWidth: 2,
+                spanGaps: true,
+                yAxisID: 'y'
             }]
         },
         options: {
@@ -949,8 +995,8 @@ function renderAltSpdChart(canvas, points) {
                     },
                     title: {
                         display: true,
-                        text: 'ALT m',
-                        color: '#38bdf8',
+                        text: 'ALT · DIST m',
+                        color: '#94a3b8',
                         font: {
                             size: 10,
                             weight: '700'
