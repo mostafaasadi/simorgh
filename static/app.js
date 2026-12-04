@@ -531,7 +531,10 @@ function recentRowHtml(visit, statsNow) {
             <div class="recent-detail${isExpanded ? '' : ' hidden'}">
                 <div class="recent-charts">
                     <div class="recent-chart-block">
-                        <span class="recent-chart-label">ALT · SPD</span>
+                        <span class="recent-chart-label">
+                            <span style="margin-right: 10px"><span style="color: #38bdf8">●</span> ALT · LEFT</span>
+                            <span><span style="color: #10b981">●</span> SPD · RIGHT</span>
+                        </span>
                         <div class="recent-chart-box">
                             <canvas class="recent-chart-altspd"></canvas>
                         </div>
@@ -786,12 +789,100 @@ function headingBlockHtml(points, markerKey) {
     `;
 }
 
+function compactTick(value) {
+    if (!isNumber(value)) {
+        return value;
+    }
+    if (Math.abs(value) >= 1000) {
+        const k = value / 1000;
+        return (Number.isInteger(k) ? k : k.toFixed(1)) + 'k';
+    }
+    return String(value);
+}
+
+const axisGuidesPlugin = {
+    id: 'axisGuides',
+    afterDatasetsDraw(chartInstance) {
+        const active = chartInstance.tooltip && chartInstance.tooltip.getActiveElements
+            ? chartInstance.tooltip.getActiveElements()
+            : [];
+        if (!active.length) {
+            return;
+        }
+        const area = chartInstance.chartArea;
+        const ctx = chartInstance.ctx;
+        active.forEach(item => {
+            const meta = chartInstance.getDatasetMeta(item.datasetIndex);
+            const element = meta.data[item.index];
+            if (!element || element.skip) {
+                return;
+            }
+            const dataset = chartInstance.data.datasets[item.datasetIndex];
+            const value = dataset.data[item.index];
+            if (!isNumber(value)) {
+                return;
+            }
+            const color = dataset.borderColor;
+            const x = element.x;
+            const y = element.y;
+            const toLeft = item.datasetIndex === 0;
+            const edgeX = toLeft ? area.left : area.right;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.globalAlpha = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(edgeX, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const label = Math.round(value).toLocaleString();
+            ctx.font = '700 9px ui-monospace, Menlo, Consolas, monospace';
+            const pillWidth = ctx.measureText(label).width + 8;
+            const pillHeight = 14;
+            let pillX = toLeft ? area.left - pillWidth - 3 : area.right + 3;
+            pillX = Math.max(2, Math.min(pillX, chartInstance.width - pillWidth - 2));
+            let pillY = y - pillHeight / 2;
+            pillY = Math.max(area.top, Math.min(pillY, area.bottom - pillHeight));
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = color;
+            const r = 4;
+            ctx.beginPath();
+            ctx.moveTo(pillX + r, pillY);
+            ctx.lineTo(pillX + pillWidth - r, pillY);
+            ctx.arcTo(pillX + pillWidth, pillY, pillX + pillWidth, pillY + r, r);
+            ctx.lineTo(pillX + pillWidth, pillY + pillHeight - r);
+            ctx.arcTo(pillX + pillWidth, pillY + pillHeight, pillX + pillWidth - r, pillY + pillHeight, r);
+            ctx.lineTo(pillX + r, pillY + pillHeight);
+            ctx.arcTo(pillX, pillY + pillHeight, pillX, pillY + pillHeight - r, r);
+            ctx.lineTo(pillX, pillY + r);
+            ctx.arcTo(pillX, pillY, pillX + r, pillY, r);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, pillX + pillWidth / 2, pillY + pillHeight / 2 + 0.5);
+            ctx.beginPath();
+            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+};
+
 function renderAltSpdChart(canvas, points) {
     if (!window.Chart || !canvas) {
         return;
     }
     const chartInstance = new Chart(canvas, {
         type: 'line',
+        plugins: [axisGuidesPlugin],
         data: {
             labels: points.map(point => formatClock(point[0])),
             datasets: [{
@@ -848,8 +939,22 @@ function renderAltSpdChart(canvas, points) {
                     }
                 },
                 y: {
+                    beginAtZero: true,
                     ticks: {
-                        maxTicksLimit: 4
+                        count: 5,
+                        color: '#38bdf8',
+                        callback: function(value) {
+                            return compactTick(value);
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'ALT m',
+                        color: '#38bdf8',
+                        font: {
+                            size: 10,
+                            weight: '700'
+                        }
                     },
                     grid: {
                         color: 'rgba(148, 163, 184, 0.08)'
@@ -857,8 +962,22 @@ function renderAltSpdChart(canvas, points) {
                 },
                 y1: {
                     position: 'right',
+                    beginAtZero: true,
                     ticks: {
-                        maxTicksLimit: 4
+                        count: 5,
+                        color: '#10b981',
+                        callback: function(value) {
+                            return compactTick(value);
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'SPD km/h',
+                        color: '#10b981',
+                        font: {
+                            size: 10,
+                            weight: '700'
+                        }
                     },
                     grid: {
                         drawOnChartArea: false
