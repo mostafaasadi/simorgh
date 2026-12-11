@@ -1,96 +1,110 @@
 # Simorgh
 
-Mobile-first RTL-SDR ADS-B dashboard for readsb, tar1090, and graphs1090.
+> چون نگه کردند آن سی مرغ زود  
+> بی‌شک این سی مرغ آن سیمرغ بود  
+>
+> خویش را دیدند سیمرغ تمام  
+> بود خود سیمرغ سی مرغ مدام  
+>
+> بود این یک آن و آن یک بود این  
+> در همه عالم کسی نشنود این
+
+*Simorgh* is a legendary bird in Persian mythology and a profound symbol in Persian mysticism. In Attar's *The Conference of the Birds*, its name unfolds as a play on words: *Si Morgh* (سی مرغ), meaning “thirty birds.”
+
+At the end of their journey, the birds discover the Simorgh as a reflection of their collective existence. This mystical allegory points beyond self-discovery, towards *Haq Ta'ala* — the Divine, the ultimate Truth.
+
+---
+
+**Simorgh** is a mobile-first, self-hosted dashboard for monitoring an RTL-SDR ADS-B receiver. It brings together live aircraft information, receiver statistics, and system health in one lightweight interface, built around [readsb](https://github.com/wiedehopf/readsb), [tar1090](https://github.com/wiedehopf/tar1090), and [graphs1090](https://github.com/wiedehopf/graphs1090).
 
 ## Features
 
-- Mobile-first RTL-SDR ADS-B dashboard with live aircraft cards and one-click tar1090 integration
-- Recent Aircraft session list with per-visit statistics and pTracks deep links, sampled in the background
-- Trend sparklines for system health and per-aircraft metrics
-- Rolling SNR chart with service status monitoring for readsb, tar1090, and graphs1090
-- Session statistics, aircraft distance, and smart Last Traffic tracking independent of the browser tab
-- Fully local frontend with decoder service control
+- Live aircraft cards with altitude, speed, heading, distance, and signal trends
+- Recent aircraft session list with per-visit statistics and profile charts
+- Receiver, session, and system health statistics in a single view
+- Service monitoring and control for readsb, tar1090, and graphs1090
+- One-click access to tar1090 maps, track history, heatmap, and replay
+- Mobile-first and fully local — no cloud services or external requests
+- Optional SSD1306 OLED hardware display
 
-## Prerequisites
+<!--
+## Screenshots
 
-This panel assumes you already have readsb (or dump1090-fa) and tar1090 installed and running on your system.
+![Main dashboard](docs/screenshots/dashboard.png)
 
-If you haven't installed them yet, the recommended method is using the automatic installation script by wiedehopf:
+![Aircraft and recent traffic](docs/screenshots/aircraft.png)
 
-👉 [Automatic installation for readsb & tar1090](https://github.com/wiedehopf/adsb-scripts/wiki/Automatic-installation-for-readsb)
+![Receiver statistics and system status](docs/screenshots/system-status.png)
+-->
 
-**Note on Graphs1090:**
+## Requirements
 
-graphs1090 is not installed automatically by the script above. If you want to use the performance graphs feature, you must install it manually:
+Simorgh is designed to run locally on a Linux-based system, including Raspberry Pi.
 
-👉 [graphs1090 Installation Guide](https://github.com/wiedehopf/graphs1090)
+Before installing Simorgh, make sure you have:
+
+- Python 3.9+
+- [readsb](https://github.com/wiedehopf/readsb) or dump1090-fa
+- [tar1090](https://github.com/wiedehopf/tar1090)
+
+**Optional:** [graphs1090](https://github.com/wiedehopf/graphs1090) for receiver performance graphs.
+
+For a convenient readsb and tar1090 setup, you can use [wiedehopf's automatic installation script](https://github.com/wiedehopf/adsb-wiki/wiki/Automatic-installation-for-readsb).
 
 ## Installation
 
+Clone the repository and create a virtual environment:
+
 ```bash
-cd ~
 git clone https://github.com/mostafaasadi/simorgh.git
 cd simorgh
+
 python3 -m venv venv
 source venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
 ## Configuration
 
-Simorgh uses a local `config.json` for customization. This file is private (gitignored) and must never be committed to the repository. If the file doesn't exist, default values are used.
+Simorgh uses an optional local `config.json` file for customization. If the file is absent, default settings are used.
 
-Example `config.json`:
+Create `config.json` in the project directory:
 
 ```json
 {
-    "runtime_dirs": ["/run/readsb", "/run/dump1090-fa"],
-    "decoder_service": "auto",
-    "decoder_candidates": ["readsb", "dump1090-fa"],
-    "monitored_services": ["tar1090", "graphs1090"],
-    "controllable_services": ["tar1090", "graphs1090"],
-    "service_probe_urls": {
-        "tar1090": "http://127.0.0.1/tar1090/",
-        "graphs1090": "http://127.0.0.1/graphs1090/"
-    },
-    "tar1090_base_url": "/tar1090/",
-    "receiver_lat": 0.0,
-    "receiver_lon": 0.0,
-    "service_status_ttl": 15,
-    "rtlsdr_cache_ttl": 10,
-    "watch_interval": 10,
-    "recent_max_entries": 20,
-    "recent_visit_gap": 900,
-    "usb_devices_dir": "/sys/bus/usb/devices",
-    "thermal_zone_path": "/sys/class/thermal/thermal_zone0/temp"
+  "runtime_dirs": ["/run/readsb", "/run/dump1090-fa"],
+  "decoder_service": "auto",
+  "decoder_candidates": ["readsb", "dump1090-fa"],
+  "monitored_services": ["tar1090", "graphs1090"],
+  "controllable_services": ["tar1090", "graphs1090"],
+  "service_probe_urls": {
+    "tar1090": "http://127.0.0.1/tar1090/",
+    "graphs1090": "http://127.0.0.1/graphs1090/"
+  },
+  "tar1090_base_url": "/tar1090/",
+  "receiver_lat": 0.0,
+  "receiver_lon": 0.0,
+  "watch_interval": 10,
+  "recent_max_entries": 20,
+  "recent_visit_gap": 900
 }
 ```
 
-Key configuration options:
+Set `receiver_lat` and `receiver_lon` to your receiver's coordinates to enable aircraft distance calculations.
 
-- `decoder_service`: Set to `"auto"` for automatic detection, or specify `"readsb"` or `"dump1090-fa"`.
-- `runtime_dirs`: Paths where the decoder writes JSON files.
-- `tar1090_base_url`: Base URL for tar1090 (used for aircraft direct links).
-- `service_probe_urls`: URLs to check service availability via HTTP.
-- `receiver_lat` / `receiver_lon`: Coordinates of your receiver station, used to compute aircraft distance. If missing, distance is not displayed.
-- `watch_interval`: Background sampling interval in seconds for Last Traffic and the Recent Aircraft list.
-- `recent_max_entries`: Maximum number of recent aircraft visits kept in memory.
-- `recent_visit_gap`: Silence in seconds after which a returning aircraft starts a new visit.
-- `controllable_services`: Services that can be restarted or stopped from the panel.
+The Recent Aircraft list and Last Traffic information are kept in memory and reset when the application restarts. No historical data is written to disk.
 
-**Note:** The Recent Aircraft list and the Last Traffic timestamp are kept in memory only and are cleared when the service restarts. No data is ever written to disk.
+## Running as a Service
 
-## Systemd Service
-
-Replace `YOUR_USERNAME` with your actual Linux username.
-
-Create the service file:
+You can run Simorgh directly with Uvicorn:
 
 ```bash
-sudo nano /etc/systemd/system/simorgh.service
+source venv/bin/activate
+uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Paste the following configuration:
+For continuous operation, create a systemd service:
 
 ```ini
 [Unit]
@@ -107,70 +121,40 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-Enable and start the service:
+Enable and start it:
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable simorgh
-sudo systemctl start simorgh
+sudo systemctl enable --now simorgh
 ```
 
-## Accessing the Panel
-
-By default, Simorgh runs on `127.0.0.1:8000`.
-
-On the Raspberry Pi itself:
+Open the dashboard at:
 
 ```text
 http://127.0.0.1:8000/simorgh/
 ```
 
-For direct access from other devices, change `127.0.0.1` to `0.0.0.0` in the service file, restart the service, then open:
+To access it from other devices on your network, configure the service to listen on `0.0.0.0` instead of `127.0.0.1`.
 
-```text
-http://YOUR_RASPBERRY_PI_IP:8000/simorgh/
-```
+You can also serve Simorgh alongside tar1090 using a reverse proxy such as Lighttpd.
 
-If you want to serve it through a web server alongside tar1090, configure a reverse proxy.
+## Optional Hardware Display
 
-Example for lighttpd:
+Simorgh also includes an optional SSD1306 128×64 OLED display implementation for showing receiver information on a small physical screen.
 
-```bash
-sudo nano /etc/lighttpd/conf-enabled/89-simorgh.conf
-```
+This is a separate add-on: the web dashboard works independently, and no OLED display or Raspberry Pi is required to use Simorgh.
 
-Paste:
+The display implementation and setup instructions are available in [`displays/ssd1306_128x64`](displays/ssd1306_128x64/).
 
-```lighttpd
-$HTTP["url"] =~ "^/simorgh" {
-    proxy.server = (
-        "" => (
-            (
-                "host" => "127.0.0.1",
-                "port" => 8000
-            )
-        )
-    )
-}
-```
-
-Enable the proxy module if needed and restart lighttpd:
-
-```bash
-sudo lighttpd-enable-mod proxy
-sudo systemctl restart lighttpd
-```
-
-Then open:
-
-```text
-http://YOUR_RASPBERRY_PI_IP/simorgh/
-```
+<!-- ![Simorgh OLED display](docs/images/oled-display.jpg) -->
 
 ## Credits
 
-This project uses the following open-source libraries, served locally:
+Simorgh uses the following open-source projects and libraries:
 
-- Chart.js — https://www.chartjs.org/
-- Lucide — https://lucide.dev/
-- Flag Icons — https://github.com/lipis/flag-icons/
+- [readsb](https://github.com/wiedehopf/readsb)
+- [tar1090](https://github.com/wiedehopf/tar1090)
+- [graphs1090](https://github.com/wiedehopf/graphs1090)
+- [Chart.js](https://www.chartjs.org/)
+- [Lucide](https://lucide.dev/)
+- [Flag Icons](https://github.com/lipis/flag-icons/)
