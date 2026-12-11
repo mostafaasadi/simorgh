@@ -168,7 +168,6 @@ def build_idle_rows(data: dict, page_idx: int) -> list[tuple[str, str]]:
     rcv = data.get("receiver") or {}
     svc = data.get("service") or {}
     sdr = rcv.get("rtl_sdr") or {}
-    recent = data.get("recent") or []
 
     if page_idx == 0:
         msg_hr = fmt_val(rcv.get("messages_per_hour"), "/h")
@@ -178,7 +177,7 @@ def build_idle_rows(data: dict, page_idx: int) -> list[tuple[str, str]]:
         last_tr = fmt_val(rcv.get("last_traffic"))
 
         return [
-            ("signal", "SIMORGH RF"),
+            ("signal", "Simorgh RF"),
             ("rate", f"RATE: {msg_hr}"),
             ("dist", f"MAX : {max_dist}"),
             ("signal", f"SNR : {snr_str}"),
@@ -199,37 +198,25 @@ def build_idle_rows(data: dict, page_idx: int) -> list[tuple[str, str]]:
         r_str = f"{ram_u:.0f}%" if isinstance(ram_u, (int, float)) else "-"
 
         return [
-            ("node", f"SIMORGH {svc_name}:{svc_ok}"),
+            ("node", f"Simorgh {svc_name}:{svc_ok}"),
             ("signal", f"SDR : {sdr_ok}"),
             ("temp", f"TEMP: {t_str}"),
             ("cpu", f"CPU : {c_str}"),
             ("ram", f"RAM : {r_str}"),
         ]
 
-    last_ac = recent[0] if len(recent) > 0 and isinstance(recent[0], dict) else {}
-    last_ident = (
-        last_ac.get("flight")
-        or last_ac.get("registration")
-        or last_ac.get("hex")
-        or "-"
-    )
-    last_ident = str(last_ident).strip()
-    last_type = fmt_val(last_ac.get("aircraft_type"), default="-")
-    last_alt = fmt_val(last_ac.get("max_alt_m"), "m")
-    msgs_total = fmt_val(rcv.get("messages_total"))
-
     return [
-        ("plane", f"SIMORGH {last_ident}"),
-        ("node", f"TYPE: {last_type}"),
-        ("alt", f"MAXA: {last_alt}"),
-        ("rate", f"MSGS: {msgs_total}"),
-        ("signal", f"TRKS: {fmt_val(rcv.get('tracks_all'))}"),
+        ("rate", "Simorgh TOTALS"),
+        ("signal", f"MSGS: {fmt_val(rcv.get('messages_total'))}"),
+        ("dist", f"POS : {fmt_val(rcv.get('positions_total'))}"),
+        ("plane", f"TRKS: {fmt_val(rcv.get('tracks_all'))}"),
+        ("signal", f"MAXD: {fmt_val(rcv.get('max_distance_km'), 'km')}"),
     ]
 
 
 def build_error_rows() -> list[tuple[str, str]]:
     return [
-        ("alert", "SIMORGH"),
+        ("alert", "Simorgh"),
         ("alert", "API UNREACHABLE"),
         ("node", "Check /api/panel"),
         ("signal", "or network link"),
