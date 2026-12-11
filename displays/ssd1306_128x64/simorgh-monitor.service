@@ -1,0 +1,17 @@
+[Unit]
+Description=Simorgh SSD1306 128x64 OLED Monitor
+After=network-online.target simorgh.service
+Wants=simorgh.service
+
+[Service]
+User=mostafa
+WorkingDirectory=/PATH/TO/simorgh/displays/ssd1306_128x64
+Environment="SIMORGH_API_URL=http://127.0.0.1/simorgh/api/panel"
+Environment="SIMORGH_I2C_PORT=1"
+Environment="SIMORGH_I2C_ADDRESS=0x3C"
+ExecStart=/PATH/TO/simorgh/venv/bin/python /PATH/TO/simorgh/displays/ssd1306_128x64/monitor.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
