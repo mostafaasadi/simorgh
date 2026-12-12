@@ -84,6 +84,14 @@ body {
     height: 22px;
 }
 
+.header-icon img {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    display: block;
+    object-fit: cover;
+}
+
 .header h1 {
     font-size: 20px;
     line-height: 1.1;
