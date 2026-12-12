@@ -68,8 +68,8 @@ body {
 }
 
 .header-icon {
-    width: 42px;
-    height: 42px;
+    width: 48px;
+    height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -78,8 +78,8 @@ body {
 
 .header-logo {
     display: block;
-    width: 42px;
-    height: 42px;
+    width: 48px;
+    height: 48px;
     background-color: #35c9b0;
 
     mask: url("simorgh.png") center / contain no-repeat;
