@@ -29,11 +29,31 @@ At the end of their journey, the birds discover the Simorgh as a reflection of t
 
 ## Screenshots
 
-![Full dashboard](docs/screenshots/dashboard.png)
-
-![Active aircraft cards](docs/screenshots/active-aircraft.png)
-
-![Expanded visit profile with charts and heading compass](docs/screenshots/visit-profile.png)
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/dashboard.png">
+        <img src="docs/screenshots/dashboard.png" alt="Full dashboard" width="300">
+      </a>
+      <br>
+      <sub><b>Full dashboard</b></sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/active-aircraft.png">
+        <img src="docs/screenshots/active-aircraft.png" alt="Active aircraft cards" width="300">
+      </a>
+      <br>
+      <sub><b>Active aircraft</b></sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/visit-profile.png">
+        <img src="docs/screenshots/visit-profile.png" alt="Expanded visit profile" width="300">
+      </a>
+      <br>
+      <sub><b>Visit profile</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## Requirements
 
