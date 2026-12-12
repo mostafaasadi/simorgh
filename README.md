@@ -27,15 +27,13 @@ At the end of their journey, the birds discover the Simorgh as a reflection of t
 - Mobile-first and fully local — no cloud services or external requests
 - Optional SSD1306 OLED hardware display
 
-<!--
 ## Screenshots
 
-![Main dashboard](docs/screenshots/dashboard.png)
+![Full dashboard](docs/screenshots/dashboard.png)
 
-![Aircraft and recent traffic](docs/screenshots/aircraft.png)
+![Active aircraft cards](docs/screenshots/active-aircraft.png)
 
-![Receiver statistics and system status](docs/screenshots/system-status.png)
--->
+![Expanded visit profile with charts and heading compass](docs/screenshots/visit-profile.png)
 
 ## Requirements
 
