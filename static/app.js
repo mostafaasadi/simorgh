@@ -461,6 +461,7 @@ function renderRecent(recent, statsNow) {
     recentCharts.length = 0;
     if (!rows.length) {
         list.innerHTML = '<div class="empty">No recent aircraft</div>';
+        fitRecentList();
         updateRecentToggleLabel();
         return;
     }
@@ -472,6 +473,7 @@ function renderRecent(recent, statsNow) {
             loadVisitProfile(row, detail);
         }
     });
+    fitRecentList();
     updateRecentToggleLabel();
 }
 
@@ -606,7 +608,34 @@ function bindRecentExpand() {
             detail.dataset.loaded = '1';
             loadVisitProfile(row, detail);
         }
+        fitRecentList();
     });
+    window.addEventListener('resize', fitRecentList);
+}
+
+function fitRecentList() {
+    const list = document.getElementById('recentList');
+    if (!list) {
+        return;
+    }
+    if (!window.matchMedia('(min-width: 700px)').matches) {
+        list.style.maxHeight = '';
+        return;
+    }
+    const row = list.querySelector('.recent-row.expanded');
+    if (!row) {
+        list.style.maxHeight = '';
+        return;
+    }
+    const rowHeight = row.offsetHeight;
+    if (!rowHeight) {
+        return;
+    }
+    list.style.maxHeight = (rowHeight + 16) + 'px';
+    const rowTop = row.offsetTop - list.offsetTop;
+    if (list.scrollTop > rowTop - 8 || list.scrollTop + list.clientHeight < rowTop + rowHeight) {
+        list.scrollTop = Math.max(0, rowTop - 8);
+    }
 }
 
 async function loadVisitProfile(row, detail) {
@@ -631,6 +660,7 @@ async function loadVisitProfile(row, detail) {
             if (hdg) {
                 hdg.innerHTML = '<span class="recent-hdg-empty">Profile unavailable</span>';
             }
+            fitRecentList();
             return;
         }
     }
@@ -639,6 +669,7 @@ async function loadVisitProfile(row, detail) {
         hdg.innerHTML = headingBlockHtml(points, key);
     }
     renderProfileChart(profileCanvas, points);
+    fitRecentList();
 }
 
 function headingDelta(fromDeg, toDeg) {
