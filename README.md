@@ -1,4 +1,4 @@
-# Simorgh
+<h1><img src="static/simorgh.png" width="56" height="56" alt="" align="absmiddle" />&nbsp; Simorgh</h1>
 
 > چون نگه کردند آن سی مرغ زود  
 > بی‌شک این سی مرغ آن سیمرغ بود  
