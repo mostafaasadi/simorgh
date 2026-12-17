@@ -164,7 +164,7 @@ This is a separate add-on: the web dashboard works independently, and no OLED di
 
 The display implementation and setup instructions are available in [`displays/ssd1306_128x64`](displays/ssd1306_128x64/).
 
-<!-- ![Simorgh OLED display](docs/images/oled-display.jpg) -->
+![Simorgh OLED display](docs/screenshots/oled-display.jpg)
 
 ## Credits
 
